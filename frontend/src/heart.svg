@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <linearGradient id="mint" x2=".9" y2="1">
+      <stop stop-color="#defbf3"/><stop offset="1" stop-color="#93e3d5"/>
+    </linearGradient>
+    <radialGradient id="coral" cx=".33" cy=".2" r=".82">
+      <stop stop-color="#ffaca3"/><stop offset=".45" stop-color="#ff767a"/>
+      <stop offset=".82" stop-color="#fa4c63"/><stop offset="1" stop-color="#d83259"/>
+    </radialGradient>
+    <filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="1" dy="22" stdDeviation="16" flood-color="#26565e" flood-opacity=".22"/>
+    </filter>
+    <filter id="edge"><feDropShadow dy="5" stdDeviation="3" flood-color="#b72540" flood-opacity=".35"/></filter>
+  </defs>
+  <circle cx="280" cy="280" r="242" stroke="#a8e6dc" fill="none"/>
+  <circle cx="280" cy="280" r="218" fill="url(#mint)"/>
+  <circle cx="280" cy="280" r="184" stroke="white" fill="none" opacity=".65" stroke-dasharray="4 7"/>
+  <ellipse cx="280" cy="280" rx="282" ry="92" fill="none" stroke="#6accbe" transform="rotate(-28 280 280)"/>
+  <circle cx="111" cy="107" r="8" fill="#42c0aa"/>
+  <circle cx="470" cy="430" r="10" fill="#ff9991"/>
+  <circle cx="318" cy="41" r="6" fill="#58cdbc"/>
+  <ellipse cx="281" cy="438" rx="79" ry="10" fill="#238979" opacity=".36" filter="url(#blur)"/>
+  <g filter="url(#lift)">
+    <path fill="url(#coral)" d="M280 190C190 82 78 192 145 290Q175 337 260 401Q281 418 302 400Q405 321 427 273C472 174 354 96 280 190Z"/>
+    <path d="M156 230Q163 164 225 177M316 187Q365 153 396 196" stroke="#ffe6d7" stroke-width="19" opacity=".73" fill="none" filter="url(#blur)"/>
+    <path d="M158 214Q163 195 180 186" fill="none" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="9"/>
+    <path d="M164 268H218L239 234L266 319L300 208L326 268H392" stroke="white" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round" filter="url(#edge)"/>
+  </g>
+</svg>

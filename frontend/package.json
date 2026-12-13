@@ -1,0 +1,20 @@
+{
+  "name": "healthtrack-onboarding",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.525.0",
+    "@fontsource-variable/manrope": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.5",
+    "@playwright/test": "^1.55.1"
+  }
+}

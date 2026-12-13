@@ -1,0 +1,89 @@
+* { box-sizing: border-box }
+:root {
+  font-family: 'Manrope Variable', sans-serif;
+  color: #102e42;
+  --teal: #007f74;
+  --muted: #566e7b;
+  background: radial-gradient(ellipse at 90% 45%, #e1faf4, transparent 56%), #f9fdfc;
+}
+.shell {
+  width: min(88%, 1160px);
+  margin: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+header, footer, .brand, .steps, button, .actions, dl div { display:flex; align-items:center }
+header, .actions, dl div { justify-content:space-between }
+header { padding: 34px 0 }
+.brand { font-size:24px; font-weight:850; letter-spacing:-1px }
+span, .summary > svg { color:var(--teal) }
+.brand span { margin-left:5px }
+i { display:grid; place-items:center }
+.brand i { background:var(--teal); color:white; width:44px; height:44px; border-radius:14px; margin-right:11px }
+.steps { gap:8px }
+.steps b { background:#c5dfdb; width:9px; height:9px; border-radius:10px }
+.steps .active { width:30px; background:var(--teal) }
+main { align-self:center; min-width:0 }
+.hero { display:grid; grid-template-columns:1fr 1fr; align-items:center }
+h1 { font-size:clamp(44px,5.45vw,74px); line-height:1.1; letter-spacing:-.055em; margin:0; outline:none; font-weight:800 }
+.hero h1 span { color:#009787 }
+p { color:var(--muted); line-height:1.65; margin:12px 0 24px }
+.copy p { font-size:clamp(17px,1.45vw,20px); max-width:445px; margin:26px 0 34px }
+button, input, select { font:inherit }
+button { cursor:pointer; justify-content:center; border:0; background:none; font-weight:750; gap:8px; padding:0 }
+.primary { background:var(--teal); color:white; padding:17px 30px; gap:22px; border-radius:15px; box-shadow:0 9px 22px #00847726 }
+.copy button { font-size:18px; min-width:212px }
+.primary:hover:enabled { background:#006b62 }
+.primary:disabled { background:#daeae7; color:#516965; cursor:default; box-shadow:none }
+.art { position:relative }
+.art img { display:block; width:100% }
+.art i { position:absolute; width:15%; aspect-ratio:1; border-radius:28%; background:white; box-shadow:0 13px 26px #16575124, inset 0 -4px 6px #def4f3 }
+.art i svg { width:53%; height:53% }
+.plus { top:24%; left:6%; transform:rotate(-12deg); color:#10b79f }
+.shield { top:12%; right:13%; transform:rotate(12deg); color:#008e81 }
+.chart { bottom:14%; right:16%; transform:rotate(9deg); color:#688aeb }
+.star { position:absolute; top:48%; right:7%; width:5%; height:auto; color:white; fill:white }
+.second { top:76%; left:20%; color:#00b398; fill:currentColor }
+footer { justify-content:center; color:var(--muted); font-size:14px; gap:8px; padding:34px 0 }
+footer svg { color:var(--teal); flex:none }
+.panel { background:white; margin:auto; max-width:570px; padding:36px; border-radius:26px; border:1px solid #dcedea; box-shadow:0 18px 60px #135e5610 }
+.panel h1 { font-size:34px; margin-top:18px; overflow-wrap:anywhere }
+.link { color:var(--teal); font-size:14px; min-height:32px }
+.link:hover { text-decoration:underline }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+label { font-weight:700; font-size:15px }
+label:first-child, label:last-child { grid-column:1/-1 }
+small, dt { color:var(--muted); font-weight:500 }
+input, select { display:block; margin-top:6px; width:100%; padding:12px; background:#fcfefe; border:1px solid #bdd4d3; border-radius:10px; font-weight:500; color:inherit; font-size:16px }
+:focus-visible:not(h1) { outline:3px solid #33ad9e; outline-offset:2px }
+[aria-invalid=true] { border-color:#bd3646 }
+[role=alert], .danger { display:flex; color:#ae3140; margin-inline:auto; justify-content:center }
+label small[role=alert] { margin-top:4px; justify-content:start }
+.actions .danger { margin:0 }
+.panel .primary { width:100%; margin-top:24px }
+.summary { text-align:center }
+dl div { padding:11px 14px; border-bottom:1px solid #edf3f2 }
+dd { margin:0; font-weight:750 }
+.bmi { background:#e8faf6; border-radius:10px; color:var(--teal) }
+.actions { margin-top:16px }
+@media(max-width:760px) {
+  header { padding:22px 0 }
+  .brand { font-size:20px }
+  .brand i { width:38px; height:38px }
+  .hero { grid-template-columns:1fr; text-align:center }
+  .art { grid-row:1; width:min(80%, 34svh, 340px); margin:0 auto 14px }
+  .copy p { margin:18px auto 24px; font-size:16px }
+  .copy button { width:min(100%,360px); margin:auto }
+  footer { font-size:12px; padding:26px 0 }
+  .panel { padding:22px 16px }
+  .panel h1 { font-size:28px }
+  .fields { gap:14px 10px }
+  dl div { padding:10px 5px; font-size:14px }
+}
+@media(max-width:480px) {
+  .fields { grid-template-columns:1fr }
+  h1 { font-size:11vw }
+  .link { font-size:13px; gap:4px }
+}
