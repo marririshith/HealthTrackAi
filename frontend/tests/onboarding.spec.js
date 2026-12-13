@@ -1,6 +1,17 @@
 import { test, expect } from '@playwright/test'
 import { getBMI } from '../src/utils/bmi'
 
+test.beforeEach(async ({page}) => {
+  const user = {email:'sam@example.com', profile:null}
+  await page.route('**/api/auth/me', route => route.fulfill({json:{user}}))
+  await page.route('**/api/auth/profile', route => {
+    const body = route.request().postDataJSON()
+    expect(body.email).toBe(user.email)
+    user.profile = body.profile
+    return route.fulfill({json:{user}})
+  })
+})
+
 async function fits(page) {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -9,7 +20,7 @@ async function fits(page) {
 test('first visit, reload, editing and deletion', async ({page}) => {
   await page.goto('/')
   await expect(page.locator('h1')).toContainText('Your Health')
-  const notice = page.getByText('Your profile stays in this browser on this device.')
+  const notice = page.getByText('Your profile is saved to your account.')
   await expect(notice).toBeVisible()
   await fits(page)
   await page.getByText('Get Started').click()
@@ -56,6 +67,12 @@ test('first visit, reload, editing and deletion', async ({page}) => {
   await expect(cough).toHaveAttribute('aria-pressed', 'true')
   await expect(minimumError).toBeHidden()
   await expect(predict).toBeEnabled()
+  const picker = page.getByLabel('Prediction model')
+  await expect(picker).toHaveValue('')
+  await predict.click()
+  await expect(page.getByRole('alert')).toContainText('Choose a model')
+  expect(requests).toHaveLength(0)
+  await picker.selectOption('logistic_regression')
   let requestBody
   await page.route('**/api/predict', route => {
     requestBody = route.request().postDataJSON()
@@ -67,16 +84,26 @@ test('first visit, reload, editing and deletion', async ({page}) => {
   })
   await predict.click()
   await expect(page.locator('.predictions ol li')).toHaveCount(3)
-  expect(requestBody).toEqual({ symptoms: ['cough', 'headache'] })
+  expect(requestBody).toEqual({ symptoms: ['cough', 'headache'], model: 'logistic_regression' })
+  await expect(page.locator('.predictions')).toContainText('Logistic Regression')
   await expect(page.locator('.predictions')).toContainText('53.12%')
   await expect(page.locator('.guidance li')).toHaveCount(2)
   await fits(page)
+  await picker.selectOption('random_forest')
+  await expect(page.locator('.predictions')).toHaveCount(0)
+  await predict.click()
+  await expect(page.locator('.predictions')).toContainText('Random Forest')
+  expect(requestBody.model).toBe('random_forest')
   await page.getByText('Clear all').click()
   await expect(minimumError).toBeHidden()
   await expect(page.locator('.predictions')).toHaveCount(0)
   await expect(page.locator('.guidance')).toHaveCount(0)
   await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
   await fits(page)
+  const menu = page.getByRole('button', {name:'Profile menu'})
+  await expect(page.getByText('View Profile')).toBeHidden()
+  await menu.hover()
+  await expect(page.getByText('Log out')).toBeVisible()
   await page.getByText('View Profile').click()
   await fits(page)
   await page.reload()
@@ -99,6 +126,7 @@ test('first visit, reload, editing and deletion', async ({page}) => {
   await expect(page.locator('dl')).toContainText('Prefer not to say')
   await page.getByText('Continue').click()
   await expect(page.getByRole('img', {name:'General human outline'})).toBeVisible()
+  await menu.click()
   await page.getByText('View Profile').click()
   page.once('dialog', d => d.accept())
   await page.getByText('Delete Profile').click()
@@ -122,11 +150,16 @@ test('dashboard edits show six distinct silhouettes per adult profile type', asy
   }
   for (const gender of ['Male', 'Female', 'Prefer not to say']) {
     for (const weight of [72,74,100,120,140,160]) {
-      if (shapes.size) await page.getByText('Edit Profile').click()
+      if (shapes.size) {
+        await expect(page.getByText('Edit Profile')).toHaveCount(0)
+        await page.getByRole('button', {name:'Profile menu'}).click()
+        await page.getByText('View Profile').click()
+        await page.getByText('Edit Profile').click()
+      }
       await page.getByLabel('Gender').selectOption(gender)
       await page.getByLabel('Weight').fill(String(weight))
       await page.getByText('Save Profile').click()
-      if (!shapes.size) await page.getByText('Continue').click()
+      await page.getByText('Continue').click()
       await expect(page.locator('.metrics')).toContainText(weight + ' kg')
       await expect(page.getByText('Activity level')).toHaveCount(0)
       const rows = await page.locator('.metrics > div').evaluateAll(cards =>
@@ -152,10 +185,14 @@ test('required fields and invalid values', async ({page}) => {
 
 test('guidance waits for Predict above two symptoms and resets on edits', async ({page}) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('healthtrack.profile.v1',
+  await page.evaluate(() => localStorage.setItem('healthtrack.profile.v1:sam@example.com',
     JSON.stringify({name:'Sam', age:28, weight:68, height:170, gender:'Female'})))
   await page.reload()
+  await page.getByText('Get Started').click()
+  await expect(page.getByLabel('Full name')).toHaveValue('Sam')
+  await page.getByText('Save Profile').click()
   await page.getByText('Continue').click()
+  expect(await page.evaluate(() => localStorage.getItem('healthtrack.profile.v1:sam@example.com'))).toBeNull()
   await page.locator('.symptoms summary').click()
   const buttons = page.locator('.symptom-grid button')
   const rows = page.locator('.guidance li')
@@ -178,6 +215,7 @@ test('guidance waits for Predict above two symptoms and resets on edits', async 
     { condition: 'Migraine', confidence: 20 },
     { condition: 'Allergy', confidence: 10 },
   ] } }))
+  await page.getByLabel('Prediction model').selectOption('random_forest')
   await page.getByRole('button', {name:'Predict'}).click()
   await expect(page.locator('.predictions')).toBeVisible()
   await expect(prompt).toHaveCount(0)

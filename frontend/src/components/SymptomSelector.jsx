@@ -7,9 +7,11 @@ import SymptomGuidance, { symptomLabel } from './SymptomGuidance'
 import './symptoms.css'
 
 const options = [...symptoms].sort()
+const models = { logistic_regression: 'Logistic Regression', random_forest: 'Random Forest' }
 
 export default function SymptomSelector() {
   const [selected, setSelected] = useState([])
+  const [model, setModel] = useState('')
   const [result, setResult] = useState({})
   const showGuidance = selected.length <= 2 || result.requested
 
@@ -18,9 +20,13 @@ export default function SymptomSelector() {
       setResult({ error: 'Select at least two symptoms to get a prediction.' })
       return
     }
+    if (!model) {
+      setResult({ error: 'Choose a model before predicting.' })
+      return
+    }
     setResult({ requested: true, loading: true })
     try {
-      setResult({ requested: true, ...await predictSymptoms(selected) })
+      setResult({ requested: true, ...await predictSymptoms(selected, model) })
     } catch {
       setResult({ requested: true, error: 'Could not reach the prediction service. Please try again.' })
     }
@@ -50,6 +56,16 @@ export default function SymptomSelector() {
           {symptomLabel(id)}
         </button>)}
       </div>
+      <label className="model-picker">
+        Prediction model (required)
+        <select required disabled={result.loading} value={model} onChange={event => {
+          setModel(event.target.value)
+          setResult({})
+        }}>
+          <option value="" disabled>Choose a model</option>
+          {Object.entries(models).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
       <div className="symptom-tools">
         <small aria-live="polite">{showGuidance
           ? 'Only selected symptoms are sent for prediction.'
@@ -61,7 +77,7 @@ export default function SymptomSelector() {
     </div>
   </details>
   {result.error && <div role="alert" className="care-alert">{result.error}</div>}
-  {result.predictions && <PredictionResults predictions={result.predictions}/>}
+  {result.predictions && <PredictionResults predictions={result.predictions} model={models[model]}/>}
   <SymptomGuidance selected={selected} warningsOnly={!showGuidance}/>
   </>
 }

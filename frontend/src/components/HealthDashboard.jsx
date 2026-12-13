@@ -1,11 +1,11 @@
 import React from 'react'
-import { Activity, CalendarDays, Pencil, Ruler, Scale, UserRound } from 'lucide-react'
+import { Activity, CalendarDays, Ruler, Scale, UserRound } from 'lucide-react'
 import { getBMI } from '../utils/bmi'
 import BodyIllustration from './BodyIllustration'
 import SymptomSelector from './SymptomSelector'
 import './dashboard.css'
 
-export default function HealthDashboard({ profile, onEdit }) {
+export default function HealthDashboard({ profile }) {
   const { name, age, gender, weight, height, activity } = profile
   const { value, category, band } = getBMI(profile)
   const details = [
@@ -17,9 +17,8 @@ export default function HealthDashboard({ profile, onEdit }) {
   if (activity) details.push([Activity, 'Activity level', activity])
   return <section className="dashboard">
     <div className="greeting">
-      <div><h1 tabIndex={-1}>Hello, <span>{name}!</span></h1>
-        <p>Here’s your health overview.</p></div>
-      <button className="link" onClick={onEdit}><Pencil size={17}/>Edit Profile</button>
+      <h1 tabIndex={-1}>Hello, <span>{name}!</span></h1>
+      <p>Here’s your health overview.</p>
     </div>
     <div className="overview">
       <dl className="metrics">

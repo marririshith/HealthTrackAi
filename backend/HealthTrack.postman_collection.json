@@ -67,7 +67,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"symptoms\":[\"high_fever\",\"headache\",\"vomiting\",\"chills\"]}"
+          "raw": "{\"model\":\"random_forest\",\"symptoms\":[\"high_fever\",\"headache\",\"vomiting\",\"chills\"]}"
         }
       },
       "event": [
@@ -99,7 +99,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"symptoms\":[]}"
+          "raw": "{\"model\":\"logistic_regression\",\"symptoms\":[]}"
         }
       },
       "event": [
@@ -131,7 +131,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"symptoms\":[\"unknown\"]}"
+          "raw": "{\"model\":\"logistic_regression\",\"symptoms\":[\"unknown\"]}"
         }
       },
       "event": [

@@ -25,9 +25,19 @@ class BackendTests(unittest.TestCase):
     def test_prediction_api(self):
         for _, row in load("Testing.csv").iterrows():
             selected = [name for name in FEATURES if row[name]]
-            response = self.client.post("/api/predict", json={"symptoms": selected})
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json["predictions"], self.predictor.predict(selected))
+            for name in ("logistic_regression", "random_forest"):
+                response = self.client.post("/api/predict", json={"symptoms": selected, "model": name})
+                if len(selected) < 2:
+                    self.assertEqual(response.status_code, 400)
+                    continue
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json["predictions"], self.predictor.predict(selected, name))
+
+    def test_model_required(self):
+        for fields in ({}, {"model": "unknown"}, {"model": []}):
+            response = self.client.post("/api/predict", json={"symptoms": ["cough", "headache"], **fields})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("Choose", response.json["error"])
 
     def test_invalid_request(self):
         for body in ([], {}, {"symptoms": "cough"}, {"symptoms": ["mild_fever"]}):
@@ -46,21 +56,22 @@ class BackendTests(unittest.TestCase):
 
     def test_invalid_or_uninformative_input(self):
         for value in (None, [], {}, "itching", [1], [[]], ["cough", "unknown"],
-                      ["mild_fever"], ["yellowish_skin", "mild_fever"]):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                self.predictor.predict(value)
+                      ["cough", "cough"], ["mild_fever"], ["yellowish_skin", "mild_fever"]):
+            for name in self.predictor.models:
+                with self.subTest(value=value, model=name), self.assertRaises(ValueError):
+                    self.predictor.predict(value, name)
 
     def test_ranking(self):
         selected = ["headache", "chills", "vomiting", "high_fever"]
-        model = self.predictor.model
         vector = [int(name in selected) for name in FEATURES]
-        scores = model.predict_proba([vector])[0]
-        ranked = sorted(zip(model.classes_, scores), key=lambda pair: -pair[1])
-        actual = self.predictor.predict(selected)
-        self.assertEqual(json.loads(json.dumps(actual)), [
-            {"condition": label, "confidence": round(float(score) * 100, 2)}
-            for label, score in ranked[:3]
-        ])
+        for name, model in self.predictor.models.items():
+            scores = model.predict_proba([vector])[0]
+            ranked = sorted(zip(model.classes_, scores), key=lambda pair: -pair[1])
+            actual = self.predictor.predict(selected, name)
+            self.assertEqual(json.loads(json.dumps(actual)), [
+                {"condition": label, "confidence": round(float(score) * 100, 2)}
+                for label, score in ranked[:3]
+            ])
 
     def test_cors(self):
         for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):

@@ -40,6 +40,8 @@
 .guidance [role=alert] strong { color: inherit }
 .symptom-content { border-top: 1px solid #dceeea; padding: 12px 20px 20px }
 .symptom-tools { justify-content: space-between }
+.model-picker { display: block; max-width: 360px; margin-bottom: 16px }
+.model-picker select { cursor: pointer }
 .symptom-tools .link:disabled { color: var(--muted); cursor: default; text-decoration: none }
 .symptom-grid {
   display: grid;

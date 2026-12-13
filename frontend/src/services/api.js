@@ -1,8 +1,8 @@
-export async function predictSymptoms(symptoms) {
+export async function predictSymptoms(symptoms, model) {
   const response = await fetch('/api/predict', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ symptoms }),
+    body: JSON.stringify({ symptoms, model }),
     signal: AbortSignal.timeout(15000),
   })
   const data = await response.json()

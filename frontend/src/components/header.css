@@ -1,0 +1,18 @@
+.account-menu { position:relative; z-index:5 }
+.account-icon {
+  width:44px; height:44px; border-radius:50%;
+  color:var(--teal); background:#e0f6f1; border:1px solid #b3e2d9;
+}
+.account-icon[aria-expanded=true] { background:var(--teal); color:white }
+#profile-actions { position:absolute; right:0; top:100%; padding-top:8px; width:184px }
+.account-actions {
+  padding:6px; border-radius:16px; background:white;
+  border:1px solid #dceeea; box-shadow:0 12px 32px #103b4b20;
+}
+.account-actions button {
+  width:100%; justify-content:flex-start; gap:11px; padding:13px;
+  font-size:14px; color:var(--teal); border-radius:11px;
+}
+.account-actions button:hover { background:#e8faf6 }
+.account-actions button:last-child { color:#ae3140 }
+.account-actions button:last-child:hover { background:#fff2f3 }
