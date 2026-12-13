@@ -1,0 +1,22 @@
+# Python bytecode and local environments
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Generated output
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+node_modules/
+dist/
+build/
+test-results/
+playwright-report/
