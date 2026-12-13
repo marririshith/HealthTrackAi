@@ -4,7 +4,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, confusion_matrix, f1_score
+from sklearn.metrics import classification_report, confusion_matrix, f1_score, log_loss
+from scipy.special import softmax
 from sklearn.model_selection import LeaveOneOut
 from threadpoolctl import threadpool_limits
 
@@ -46,21 +47,48 @@ def tune(x, y):
         ids = rng.permutation(np.flatnonzero(y == label))
         if len(ids) > 1:
             folds[ids] = (np.arange(len(ids)) + rng.integers(4)) % 4
+    classes = np.unique(y)
+    valid = folds >= 0
     best = (-1, -1)
     for c in (0.1, 1, 10, 100):
         for weight in (None, "balanced"):
-            pred = np.empty_like(y)
+            logits = np.zeros((len(y), len(classes)))
             for i in range(4):
                 test = folds == i
                 if test.any():
                     model = fit(x[~test], y[~test], (c, weight))
-                    pred[test] = model.predict(x[test])
-            valid = folds >= 0
+                    logits[test] = model.decision_function(x[test])
+            pred = classes[logits.argmax(axis=1)]
             score = (f1_score(y[valid], pred[valid], average="macro", zero_division=0),
                      np.mean(y[valid] == pred[valid]))
             if score > best:
                 best, config = score, (c, weight)
-    return config
+                best_logits = logits[valid]
+    # Calibrate only on out-of-fold predictions. T=1 leaves scores unchanged.
+    targets = np.searchsorted(classes, y[valid])
+    temperatures = np.geomspace(0.1, 4, 81)
+
+    def loss(t):
+        probabilities = softmax(best_logits / t, axis=1)
+        return -np.log(probabilities[np.arange(len(targets)), targets]).mean()
+
+    return config, min([1.0, *temperatures], key=loss)
+
+
+def calibrate(model, temperature):
+    # Divide linear logits by T before softmax, preserving predict_proba and rank.
+    model.coef_ /= temperature
+    model.intercept_ /= temperature
+    model.temperature_ = float(temperature)
+
+
+def probability_metrics(title, y, probs, classes):
+    truth = y[:, None] == classes
+    loss = log_loss(y, probs, labels=classes)
+    brier = np.square(probs - truth).sum(axis=1).mean()
+    print(title, "mean top score", probs.max(axis=1).mean(),
+          "log loss", loss, "Brier", brier)
+    return loss, brier
 
 
 def report(title, y, probs, classes):
@@ -81,15 +109,24 @@ def main():
         raise ValueError("Need at least two distinct patterns per class")
     classes = np.unique(y)
     probs = np.zeros((len(y), len(classes)))
+    baseline = np.zeros_like(probs)
     # Each outer test pattern stays outside all tuning and fitting.
     for tr, val in LeaveOneOut().split(x):
-        config = tune(x[tr], y[tr])
+        config, temperature = tune(x[tr], y[tr])
         m = fit(x[tr], y[tr], config)
+        baseline[val] = m.predict_proba(x[val])
+        calibrate(m, temperature)
         probs[val] = m.predict_proba(x[val])
+    original = probability_metrics("Original", y, baseline, classes)
+    calibrated = probability_metrics("Calibrated", y, probs, classes)
+    if any(new > old for new, old in zip(calibrated, original)):
+        raise ValueError("Calibration worsened held-out probability scores. Export stopped.")
+    np.testing.assert_array_equal(baseline.argmax(axis=1), probs.argmax(axis=1))
     report("Nested leave-one-pattern-out", y, probs, classes)
-    config = tune(x, y)
-    print("Final C, class_weight:", config)
+    config, temperature = tune(x, y)
+    print("Final C, class_weight:", config, "temperature", temperature)
     model = fit(x, y, config)
+    calibrate(model, temperature)
     report("CSV replay only", test.prognosis.to_numpy(),
            model.predict_proba(test[FEATURES].to_numpy()), model.classes_)
     OUT.mkdir(exist_ok=True)

@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from .app import create_app
-from ml.train_model import FEATURES, LABELS
+from ml.train_model import FEATURES, LABELS, load
 
 
 class BackendTests(unittest.TestCase):
@@ -15,11 +15,25 @@ class BackendTests(unittest.TestCase):
         app = create_app()
         cls.predictor = app.extensions["predictor"]
 
-        @app.post("/api/test")
-        def probe():
-            return {}
-
         cls.client = app.test_client()
+
+    def test_api_configuration(self):
+        self.assertEqual(self.client.get("/api/health").json,
+                         {"status": "ok", "model_loaded": True})
+        self.assertEqual(self.client.get("/api/symptoms").json, {"symptoms": FEATURES})
+
+    def test_prediction_api(self):
+        for _, row in load("Testing.csv").iterrows():
+            selected = [name for name in FEATURES if row[name]]
+            response = self.client.post("/api/predict", json={"symptoms": selected})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json["predictions"], self.predictor.predict(selected))
+
+    def test_invalid_request(self):
+        for body in ([], {}, {"symptoms": "cough"}, {"symptoms": ["mild_fever"]}):
+            response = self.client.post("/api/predict", json=body)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("error", response.json)
 
     def test_artifact_alignment(self):
         self.assertEqual(list(self.predictor.symptoms), FEATURES)
@@ -50,7 +64,7 @@ class BackendTests(unittest.TestCase):
 
     def test_cors(self):
         for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
-            response = self.client.options("/api/test", headers={
+            response = self.client.options("/api/predict", headers={
                 "Origin": origin, "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "Content-Type",
             })
@@ -58,5 +72,5 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(response.headers["Access-Control-Allow-Origin"], origin)
             self.assertIn("POST", response.headers["Access-Control-Allow-Methods"])
             self.assertIn("Content-Type", response.headers["Access-Control-Allow-Headers"])
-        blocked = self.client.post("/api/test", headers={"Origin": "https://example.org"})
+        blocked = self.client.post("/api/predict", headers={"Origin": "https://example.org"})
         self.assertNotIn("Access-Control-Allow-Origin", blocked.headers)
