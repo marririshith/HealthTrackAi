@@ -28,6 +28,54 @@ test('first visit, reload, editing and deletion', async ({page}) => {
   await expect(notice).toBeHidden()
   await expect(page.locator('.metrics')).toContainText('Very active')
   await expect(page.locator('.figure')).toBeVisible()
+  const tab = page.locator('.symptoms summary')
+  const cough = page.getByRole('button', { name: 'Cough' })
+  await expect(cough).toBeHidden()
+  await tab.click()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await expect(page.locator('.symptom-grid button[aria-pressed="false"]')).toHaveCount(25)
+  const predict = page.getByRole('button', { name: 'Predict' })
+  const minimumError = page.getByText('Select at least two symptoms to get a prediction.')
+  const requests = []
+  page.on('request', request => {
+    if (request.url().endsWith('/api/predict')) requests.push(request)
+  })
+  await predict.click()
+  await expect(minimumError).toBeVisible()
+  await cough.click()
+  await expect(minimumError).toBeHidden()
+  await predict.click()
+  await expect(minimumError).toBeVisible()
+  expect(requests).toHaveLength(0)
+  await expect(cough).toHaveCSS('background-color', 'rgb(0, 127, 116)')
+  await page.getByRole('button', { name: 'Headache' }).click()
+  await tab.click()
+  await expect(tab).toContainText('2 selected')
+  await expect(cough).toBeHidden()
+  await tab.click()
+  await expect(cough).toHaveAttribute('aria-pressed', 'true')
+  await expect(minimumError).toBeHidden()
+  await expect(predict).toBeEnabled()
+  let requestBody
+  await page.route('**/api/predict', route => {
+    requestBody = route.request().postDataJSON()
+    return route.fulfill({ json: { predictions: [
+      { condition: 'Common Cold', confidence: 53.12 },
+      { condition: 'Migraine', confidence: 21 },
+      { condition: 'Allergy', confidence: 8 },
+    ] } })
+  })
+  await predict.click()
+  await expect(page.locator('.predictions ol li')).toHaveCount(3)
+  expect(requestBody).toEqual({ symptoms: ['cough', 'headache'] })
+  await expect(page.locator('.predictions')).toContainText('53.12%')
+  await expect(page.locator('.guidance li')).toHaveCount(2)
+  await fits(page)
+  await page.getByText('Clear all').click()
+  await expect(minimumError).toBeHidden()
+  await expect(page.locator('.predictions')).toHaveCount(0)
+  await expect(page.locator('.guidance')).toHaveCount(0)
+  await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
   await fits(page)
   await page.getByText('View Profile').click()
   await fits(page)
@@ -66,6 +114,12 @@ test('dashboard edits show six distinct silhouettes per adult profile type', asy
   await page.getByLabel('Age', {exact:true}).fill('30')
   await page.getByLabel('Height').fill('200')
   const shapes = new Set()
+  const tagColors = {
+    72: 'rgb(219, 234, 254)',
+    74: 'rgb(220, 252, 231)',
+    100: 'rgb(254, 243, 199)',
+    120: 'rgb(254, 226, 226)'
+  }
   for (const gender of ['Male', 'Female', 'Prefer not to say']) {
     for (const weight of [72,74,100,120,140,160]) {
       if (shapes.size) await page.getByText('Edit Profile').click()
@@ -78,6 +132,7 @@ test('dashboard edits show six distinct silhouettes per adult profile type', asy
       const rows = await page.locator('.metrics > div').evaluateAll(cards =>
         cards.map(card => card.offsetTop))
       expect(rows[2]).toBe(rows[3])
+      await expect(page.locator('.index span')).toHaveCSS('background-color', tagColors[Math.min(weight, 120)])
       shapes.add(await page.locator('.figure g path').first().getAttribute('d'))
     }
   }
@@ -93,6 +148,52 @@ test('required fields and invalid values', async ({page}) => {
     await page.locator('[name=' + key + ']').fill(value)
   await page.getByText('Save Profile').click()
   await expect(page.getByRole('alert')).toHaveCount(5)
+})
+
+test('guidance waits for Predict above two symptoms and resets on edits', async ({page}) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('healthtrack.profile.v1',
+    JSON.stringify({name:'Sam', age:28, weight:68, height:170, gender:'Female'})))
+  await page.reload()
+  await page.getByText('Continue').click()
+  await page.locator('.symptoms summary').click()
+  const buttons = page.locator('.symptom-grid button')
+  const rows = page.locator('.guidance li')
+  const prompt = page.getByText('Click Predict to see symptom guidance and predictions.')
+  await buttons.nth(0).click()
+  await expect(rows).toHaveCount(1)
+  await buttons.nth(1).click()
+  await expect(rows).toHaveCount(2)
+  await buttons.nth(2).click()
+  await expect(page.locator('.guidance')).toHaveCount(0)
+  await expect(prompt).toBeVisible()
+  await buttons.nth(2).click()
+  await expect(rows).toHaveCount(2)
+  await expect(prompt).toHaveCount(0)
+  for (const button of (await buttons.all()).slice(2)) await button.click()
+  await expect(page.locator('.care-alert')).toHaveCount(3)
+  await expect(rows).toHaveCount(0)
+  await page.route('**/api/predict', route => route.fulfill({ json: { predictions: [
+    { condition: 'Common Cold', confidence: 40 },
+    { condition: 'Migraine', confidence: 20 },
+    { condition: 'Allergy', confidence: 10 },
+  ] } }))
+  await page.getByRole('button', {name:'Predict'}).click()
+  await expect(page.locator('.predictions')).toBeVisible()
+  await expect(prompt).toHaveCount(0)
+  await expect(rows).toHaveCount(25)
+  expect((await rows.locator('strong').allTextContents()).sort()).toEqual((await buttons.allTextContents()).sort())
+  const messages = await rows.evaluateAll(items => items.map(item => item.lastChild.textContent.trim()))
+  expect(messages.every(message => message.length > 25)).toBe(true)
+  expect(new Set(messages).size).toBe(25)
+  await expect(rows.first()).toContainText('Chest pain')
+  await expect(page.locator('.guidance [role=alert]')).toHaveCount(3)
+  await fits(page)
+  await page.getByRole('button', {name:'Chest pain', exact:true}).click()
+  await expect(rows).toHaveCount(0)
+  await expect(page.locator('.predictions')).toHaveCount(0)
+  await expect(prompt).toBeVisible()
+  await expect(page.locator('.care-alert')).toHaveCount(2)
 })
 
 test('BMI classification boundaries', () => {

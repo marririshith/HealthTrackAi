@@ -1,0 +1,17 @@
+.predictions, .care-alert {
+  margin: -16px 0 32px;
+  padding: clamp(16px, 3vw, 26px);
+  border-radius: 20px;
+  background: white;
+  border: 1px solid #dceeea;
+  line-height: 1.55;
+}
+.care-alert { background: #fff5ea; color: #843609; border-color: #f3cca6 }
+.predictions h2 { display: flex; gap: 10px; align-items: center; font-size: 20px; margin: 0; scroll-margin: 32px }
+.predictions svg { color: var(--teal) }
+.predictions p { font-size: 15px; margin: 8px 0 20px }
+.predictions ol { margin: 0; padding: 0; display: grid; gap: 14px }
+.predictions ol li { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-content: center }
+.predictions span { font-weight: 800; font-variant-numeric: tabular-nums }
+.predictions li div { grid-column: 1/-1; height: 7px; border-radius: 8px; background: #e5f2ef }
+.predictions li div div { background: var(--teal) }
