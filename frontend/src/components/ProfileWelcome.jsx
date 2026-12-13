@@ -19,7 +19,7 @@ export default function ProfileWelcome({ profile, returning, onEdit, onDelete, o
     <div className="actions">
       <button className="link" onClick={onEdit}><Pencil size={16}/>Edit Profile</button>
       <button className="link danger" onClick={() => {
-        if (window.confirm('Delete your saved profile from this browser? This cannot be undone.')) onDelete()
+        if (window.confirm('Delete your saved profile from your account on all devices? This cannot be undone.')) onDelete()
       }}><Trash2 size={16}/>Delete Profile</button>
     </div>
   </section>

@@ -4,10 +4,12 @@ from flask import Flask, request
 from flask_cors import CORS
 
 from .predictor import Predictor
+from .auth import auth
 
 
 def create_app():
     app = Flask(__name__)
+    app.register_blueprint(auth, url_prefix="/api/auth")
     CORS(
         app,
         resources={r"^/api/.*": {
@@ -34,7 +36,7 @@ def create_app():
         if not isinstance(data, dict) or "symptoms" not in data:
             return {"error": "Send a JSON object with a symptoms list."}, 400
         try:
-            results = app.extensions["predictor"].predict(data["symptoms"])
+            results = app.extensions["predictor"].predict(data["symptoms"], data.get("model"))
         except ValueError as exc:
             return {"error": str(exc)}, 400
         return {"predictions": results}

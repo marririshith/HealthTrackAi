@@ -1,4 +1,4 @@
-const key = "healthtrack.profile.v1";
+const profileKey = email => `healthtrack.profile.v1:${email}`;
 
 export const genders = [
   "Female",
@@ -24,19 +24,19 @@ export function validate(profile, { allowLegacyGender = false } = {}) {
   )
     errors.name = "Enter your full name.";
   if (!Number.isInteger(profile.age) || profile.age < 1 || profile.age > 100)
-    errors.age = "Enter a whole age from 1 to 125.";
+    errors.age = "Enter a whole age from 1 to 100.";
   if (
     !Number.isFinite(profile.weight) ||
     profile.weight < 1 ||
     profile.weight > 200
   )
-    errors.weight = "Enter a weight from 1 to 700 kg.";
+    errors.weight = "Enter a weight from 1 to 200 kg.";
   if (
     !Number.isFinite(profile.height) ||
     profile.height < 30 ||
     profile.height > 250
   )
-    errors.height = "Enter a height from 30 to 300 cm.";
+    errors.height = "Enter a height from 30 to 250 cm.";
   if (
     !genders.includes(profile.gender) &&
     !(allowLegacyGender && !profile.gender)
@@ -47,9 +47,9 @@ export function validate(profile, { allowLegacyGender = false } = {}) {
   return errors;
 }
 
-export function loadProfile() {
+export function loadLegacyProfile(email) {
   try {
-    const profile = JSON.parse(localStorage.getItem(key));
+    const profile = JSON.parse(localStorage.getItem(profileKey(email)));
     return profile &&
       !Object.keys(validate(profile, { allowLegacyGender: true })).length
       ? profile
@@ -59,7 +59,10 @@ export function loadProfile() {
   }
 }
 
-export function storeProfile(profile) {
-  if (profile) localStorage.setItem(key, JSON.stringify(profile));
-  else localStorage.removeItem(key);
+export function removeLegacyProfile(email) {
+  try {
+    localStorage.removeItem(profileKey(email));
+  } catch {
+    // Browser storage may be disabled even when the server save succeeded.
+  }
 }

@@ -1,0 +1,18 @@
+.auth-layout { display:grid; grid-template-columns: 1fr 1fr; align-items:center; gap:32px; padding-bottom:32px }
+.auth-layout img { width:100%; max-width:510px; justify-self:center }
+.auth-form { width:100%; max-width:460px }
+.auth-form > svg, .auth-form [role=status] { color:var(--teal) }
+.auth-form h1 { margin-top:10px }
+.auth-form label { display:block; margin-top:16px }
+.password-field { position:relative }
+.password-field input { padding-right:48px }
+.password-field button { position:absolute; right:0; top:0; height:100%; width:46px; color:var(--muted) }
+.auth-form small { display:block; margin-top:6px }
+.auth-form [role] { margin-bottom:0; font-size:14px; justify-content:start }
+.auth-switch { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:18px; font-size:14px }
+@media(max-width:760px) {
+  .auth-layout { grid-template-columns:1fr }
+  .auth-layout img { display:none }
+  .shell header { flex-wrap:wrap; gap:12px }
+  header .steps { order:1; flex-basis:100%; justify-content:center }
+}
