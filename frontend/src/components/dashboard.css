@@ -14,7 +14,11 @@
 .metrics .index { background:#103b4b; color:white }
 .index dt, .index small { color:#d0e6e8 }
 .index dd { font-size:34px; gap:16px }
-.index span { font-size:14px; background:#d6fff3; color:#075e54; border-radius:30px; padding:6px 13px }
+.index span { font-size:14px; border-radius:30px; padding:6px 13px }
+.index [data-category="Underweight"] { background:#dbeafe; color:#1e40af }
+.index [data-category="Healthy weight"] { background:#dcfce7; color:#166534 }
+.index [data-category="Overweight"] { background:#fef3c7; color:#92400e }
+.index [data-category="Obesity"] { background:#fee2e2; color:#991b1b }
 .dashboard figure { display:grid; place-items:center; background:radial-gradient(white,#dcf7f1); text-align:center }
 .figure { width:100%; height:390px }
 .dashboard figcaption { font-size:14px; max-width:320px; color:#41616a; line-height:1.55 }

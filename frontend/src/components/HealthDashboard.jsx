@@ -2,6 +2,7 @@ import React from 'react'
 import { Activity, CalendarDays, Pencil, Ruler, Scale, UserRound } from 'lucide-react'
 import { getBMI } from '../utils/bmi'
 import BodyIllustration from './BodyIllustration'
+import SymptomSelector from './SymptomSelector'
 import './dashboard.css'
 
 export default function HealthDashboard({ profile, onEdit }) {
@@ -27,7 +28,7 @@ export default function HealthDashboard({ profile, onEdit }) {
         </div>)}
         <div className="index">
           <dt>Body mass index (BMI)</dt>
-          <dd>{value}{category && <span>{category}</span>}</dd>
+          <dd>{value}{category && <span data-category={category}>{category}</span>}</dd>
           <small>{category ? 'BMI is a screening measure, not a diagnosis.' : 'Adult BMI categories apply from age 20.'}</small>
         </div>
       </dl>
@@ -36,5 +37,6 @@ export default function HealthDashboard({ profile, onEdit }) {
         <figcaption>{category ? 'Illustration based on your BMI range. Your body shape may differ.' : 'General illustration. Adult BMI ranges aren’t used for this age.'}</figcaption>
       </figure>
     </div>
+    <SymptomSelector/>
   </section>
 }
