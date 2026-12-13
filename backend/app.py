@@ -1,6 +1,6 @@
 """Run from the project root with python -m flask --app backend.app run."""
 
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
 
 from .predictor import Predictor
@@ -17,4 +17,26 @@ def create_app():
         }},
     )
     app.extensions["predictor"] = Predictor()
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "model_loaded": True}
+
+    @app.get("/api/symptoms")
+    def symptoms():
+        return {"symptoms": app.extensions["predictor"].symptoms}
+
+    @app.post("/api/predict")
+    def predict():
+        if not request.is_json:
+            return {"error": "Use Content-Type: application/json."}, 415
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or "symptoms" not in data:
+            return {"error": "Send a JSON object with a symptoms list."}, 400
+        try:
+            results = app.extensions["predictor"].predict(data["symptoms"])
+        except ValueError as exc:
+            return {"error": str(exc)}, 400
+        return {"predictions": results}
+
     return app

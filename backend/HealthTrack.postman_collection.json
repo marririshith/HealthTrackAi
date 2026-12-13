@@ -1,0 +1,218 @@
+{
+  "info": {
+    "name": "HealthTrack AI",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.status).to.equal('ok'); pm.expect(data.model_loaded).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Symptoms",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/symptoms"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.symptoms).to.have.lengthOf(25); pm.expect(data.symptoms).to.include('high_fever');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ranked predictions",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/predict",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"symptoms\":[\"high_fever\",\"headache\",\"vomiting\",\"chills\"]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  const p = data.predictions; pm.expect(p).to.have.lengthOf(3); p.forEach((row,i) => { pm.expect(row.condition).to.be.a('string'); pm.expect(row.confidence).to.be.within(0,i ? p[i-1].confidence : 100); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empty",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/predict",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"symptoms\":[]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/predict",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"symptoms\":[\"unknown\"]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Malformed JSON",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/predict",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wrong content type",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/predict",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "cough"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 415', () => pm.response.to.have.status(415));",
+              "pm.test('Response body', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
